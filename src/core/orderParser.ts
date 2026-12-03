@@ -181,7 +181,10 @@ const STRONG_HR_TRIGGER_RE =
 const ORDER_HEADING_RE = /(?:^|\s|\|)(?:п\s*р\s*и\s*к\s*а\s*з|б\s*ұ\s*й\s*р\s*ы\s*қ)(?:\s|$|\||\/)/i;
 
 function cleanExtractedOrderNumber(raw: string): string | null {
-  let num = raw.trim().replace(/[.,;:]+$/, '');
+  let num = raw
+    .trim()
+    .replace(/^[.,;:_\-–—\/\\]+/, '')
+    .replace(/[.,;:_\-–—\/\\]+$/, '');
   if (!num) return null;
   // Reject blanks like ___ or ----
   if (/^[_\-–—.\/\\]+$/.test(num)) return null;
@@ -201,6 +204,8 @@ function isForbiddenNumberContext(line: string, matchIndex: number): boolean {
   return FORBIDDEN_NUMBER_CONTEXT_RE.test(before);
 }
 
+const ORDER_NUM_SIGN = '(?:№|No\\.?|[NН][°º]|N(?=\\s*\\d))';
+
 /**
  * Extracts the order number (e.g. "124-к", "87-ж/қ", "45/л") from document text.
  */
@@ -217,15 +222,15 @@ export function extractOrderNumber(text: string): {
   const flatTop = lines.slice(0, 45).join('\n');
   const directPatterns = [
     new RegExp(
-      `(?:п\\s*р\\s*и\\s*к\\s*а\\s*з|б\\s*ұ\\s*й\\s*р\\s*ы\\s*қ)(?:[^\\n]{0,40}|(?:\\n[^\\n]{0,45}){0,3})?[№N]\\s*(${ORDER_NUMBER_TOKEN})`,
+      `(?:п\\s*р\\s*и\\s*к\\s*а\\s*з|б\\s*ұ\\s*й\\s*р\\s*ы\\s*қ)(?:[^\\n]{0,40}|(?:\\n[^\\n]{0,45}){0,3})?${ORDER_NUM_SIGN}\\s*(${ORDER_NUMBER_TOKEN})`,
       'i',
     ),
     new RegExp(
-      `(?:приказ(?:ом)?|бұйрық)\\s+(?:от\\s+[^\\n№]{3,35}\\s+)?[№N]\\s*(${ORDER_NUMBER_TOKEN})`,
+      `(?:приказ(?:ом)?|бұйрық)\\s+(?:от\\s+[^\\n№]{3,35}\\s+)?${ORDER_NUM_SIGN}\\s*(${ORDER_NUMBER_TOKEN})`,
       'i',
     ),
     new RegExp(
-      `[№N]\\s*(${ORDER_NUMBER_TOKEN})\\s*(?:от\\s+\\d{1,2}|\\n.{0,25}(?:приказ|бұйрық))`,
+      `${ORDER_NUM_SIGN}\\s*(${ORDER_NUMBER_TOKEN})\\s*(?:от\\s+\\d{1,2}|\\n.{0,25}(?:приказ|бұйрық))`,
       'i',
     ),
   ];
@@ -262,7 +267,7 @@ export function extractOrderNumber(text: string): {
     }
   }
 
-  const lineNumberRe = new RegExp(`(?:№|No\\.?|N(?=\\s*\\d))\\s*(${ORDER_NUMBER_TOKEN})`, 'gi');
+  const lineNumberRe = new RegExp(`${ORDER_NUM_SIGN}\\s*(${ORDER_NUMBER_TOKEN})`, 'gi');
   for (const { line } of candidateLines) {
     let m: RegExpExecArray | null;
     lineNumberRe.lastIndex = 0;

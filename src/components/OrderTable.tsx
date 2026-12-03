@@ -365,11 +365,11 @@ export const OrderTable: React.FC<OrderTableProps> = ({
 };
 
 /**
- * Highlights collision suffixes like (1), (2) or fallback tags like [без номера]
+ * Highlights collision suffixes like " 2", " 3" or fallback tags like [без номера]
  */
 function renderHighlightedFileName(fileName: string, hasCollision: boolean) {
-  // Check for collision pattern e.g. " 2." or " 3."
-  const collisionRegex = /( \d+)(?=\.[^.]+$)/;
+  // Check for collision pattern e.g. " 2." or " 3" at end of filename
+  const collisionRegex = /( \d+)(?=\.[^.]+$|$)/;
   const missingRegex = /(\[без [^\]]+\])/g;
 
   if (hasCollision && collisionRegex.test(fileName)) {

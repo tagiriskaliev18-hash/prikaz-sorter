@@ -11,7 +11,7 @@ interface SettingsBarProps {
 const VARIABLE_CHIPS: Array<{ tag: string; label: string; desc: string }> = [
   { tag: '{number}', label: '{номер}', desc: 'Номер приказа (напр. 650 ПР)' },
   { tag: '{fio}', label: '{фио}', desc: 'ФИО сотрудника в выбранном формате' },
-  { tag: '{date}', label: '{дата}', desc: 'Дата приказа (ДД.ММ.ГГГГ)' },
+  { tag: '{date}', label: '{дата}', desc: 'Дата приказа (ДД ММ ГГГГ)' },
   { tag: '{orig}', label: '{исходное}', desc: 'Исходное имя файла без расширения' },
 ];
 
@@ -132,17 +132,17 @@ export const SettingsBar: React.FC<SettingsBarProps> = ({ settings, onChange }) 
               type="button"
               className={`segmented-item ${settings.fioFormat === 'initial' ? 'active' : ''}`}
               onClick={() => handleFioFormatChange('initial')}
-              title="Пример: Искалиев Т."
+              title="Пример в имени файла: Искалиев Т (без точек для ЭХД)"
             >
-              Фамилия И.
+              Фамилия И
             </button>
             <button
               type="button"
               className={`segmented-item ${settings.fioFormat === 'short' ? 'active' : ''}`}
               onClick={() => handleFioFormatChange('short')}
-              title="Пример: Смирнов А.Д."
+              title="Пример в имени файла: Смирнов А Д (без точек для ЭХД)"
             >
-              Фамилия И.О.
+              Фамилия И О
             </button>
             <button
               type="button"

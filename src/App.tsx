@@ -18,6 +18,7 @@ import {
   DEFAULT_NAMING_SETTINGS,
   formatFioBySettings,
   resolveBatchFileNames,
+  sanitizeFileExtension,
 } from './core/renamer';
 
 function applyBatchRenames(
@@ -46,6 +47,8 @@ import { TextPreviewModal } from './components/TextPreviewModal';
 export const App: React.FC = () => {
   const [items, setItems] = useState<OrderDocumentItem[]>([]);
   const [settings, setSettings] = useState<NamingSettings>(DEFAULT_NAMING_SETTINGS);
+  const settingsRef = useRef<NamingSettings>(settings);
+  settingsRef.current = settings;
   const [activePreviewItem, setActivePreviewItem] = useState<OrderDocumentItem | null>(null);
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
@@ -75,7 +78,7 @@ export const App: React.FC = () => {
   const processDocumentItem = useCallback(
     async (
       initialItem: OrderDocumentItem,
-      currentSettings: NamingSettings,
+      getCurrentSettings: () => NamingSettings,
       updateItem: (updater: (prev: OrderDocumentItem) => OrderDocumentItem) => void
     ) => {
       try {
@@ -87,6 +90,7 @@ export const App: React.FC = () => {
         });
 
         const parsed = parseOrderText(extraction.text);
+        const currentSettings = getCurrentSettings();
 
         const initialNumber = parsed.orderNumber || '';
         const initialFio = formatFioBySettings(
@@ -136,11 +140,13 @@ export const App: React.FC = () => {
 
       const newItems: OrderDocumentItem[] = newFiles.map((file) => {
         const ext = detectExtension(file.name);
+        const dotIdx = file.name.lastIndexOf('.');
+        const fallbackExt = dotIdx > 0 ? sanitizeFileExtension(file.name.slice(dotIdx + 1)) : '';
         return {
           id: `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
           file,
           originalName: file.name,
-          extension: ext === 'unknown' ? file.name.split('.').pop() || '' : ext,
+          extension: ext === 'unknown' ? fallbackExt : ext,
           size: file.size,
           status: 'processing',
           progressText: 'В очереди...',
@@ -165,7 +171,7 @@ export const App: React.FC = () => {
       });
 
       // Append new items and re-resolve filenames
-      setItems((prev) => applyBatchRenames([...prev, ...newItems], settings));
+      setItems((prev) => applyBatchRenames([...prev, ...newItems], settingsRef.current));
 
       // Process in batches of 2 concurrency for smooth UI
       const queue = [...newItems];
@@ -176,12 +182,16 @@ export const App: React.FC = () => {
           const itemToProcess = queue.shift();
           if (!itemToProcess) break;
 
-          await processDocumentItem(itemToProcess, settings, (updater) => {
-            setItems((prev) => {
-              const updated = prev.map((it) => (it.id === itemToProcess.id ? updater(it) : it));
-              return applyBatchRenames(updated, settings);
-            });
-          });
+          await processDocumentItem(
+            itemToProcess,
+            () => settingsRef.current,
+            (updater) => {
+              setItems((prev) => {
+                const updated = prev.map((it) => (it.id === itemToProcess.id ? updater(it) : it));
+                return applyBatchRenames(updated, settingsRef.current);
+              });
+            }
+          );
         }
       };
 
@@ -190,7 +200,7 @@ export const App: React.FC = () => {
       );
       await Promise.all(workers);
     },
-    [processDocumentItem, settings]
+    [processDocumentItem]
   );
 
   // Load demo orders

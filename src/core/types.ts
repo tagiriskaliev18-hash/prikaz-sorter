@@ -83,7 +83,7 @@ export interface OrderDocumentItem {
   fioManuallyEdited: boolean;
   /** Computed sanitized final filename (including extension, collision-resolved) */
   finalFileName: string;
-  /** True if collision suffix like (2) was added */
+  /** True if collision suffix like " 2" was added */
   hasCollisionSuffix: boolean;
   errorMessage?: string;
 }

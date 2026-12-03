@@ -228,6 +228,14 @@ describe('orderParser', () => {
       expect(res.confidence).toMatch(/^(high|medium)$/);
     });
 
+    it('extracts order numbers with No., Nº, N° prefixes and trims trailing underscores/punctuation', () => {
+      expect(extractOrderNumber('ПРИКАЗ Nº 650 ПР от 12.11.2026').number).toBe('650 ПР');
+      expect(extractOrderNumber('ПРИКАЗ N° 650-ПР').number).toBe('650-ПР');
+      expect(extractOrderNumber('ПРИКАЗ No. 142-к').number).toBe('142-к');
+      expect(extractOrderNumber('ПРИКАЗ № 650____').number).toBe('650');
+      expect(extractOrderNumber('ПРИКАЗ № 650.').number).toBe('650');
+    });
+
     it('rejects blank placeholder patterns', () => {
       expect(extractOrderNumber('ПРИКАЗ № _____').number).toBeNull();
       expect(extractOrderNumber('ПРИКАЗ № --').number).toBeNull();
